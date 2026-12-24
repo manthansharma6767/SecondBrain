@@ -1,0 +1,144 @@
+import express from 'express'
+import z from 'zod'
+import jwt from 'jsonwebtoken'
+import bcrypt from "bcrypt";
+import mongoose from 'mongoose';
+import { ContentModel, User } from './db.js';
+import { connectDB } from './db.js';
+import { userMiddleware } from './middleware.js';
+const app = express();
+app.use(express.json())
+
+
+async function startServer() {
+  await connectDB();
+  const port = Number(process.env.PORT) || 3000;
+  app.listen(port, () => {
+    console.log(`Server listening on port ${port}`);
+  });
+}
+
+startServer().catch((err) => {
+  console.error("Failed to start server:", err);
+  process.exit(1);
+});
+
+
+app.post("/api/signin", async (req, res) => {
+  const result = z
+    .object({
+      username: z.string().min(3).max(10),
+      password: z.string().min(3).max(20),
+    })
+    .safeParse(req.body);
+
+  if (!result.success) {
+    return res.status(400).json({
+      message: "Invalid Inputs",
+    });
+  }
+
+  const { username, password } = result.data;
+
+  try {
+    const userExists = await User.findOne({ username });
+    if (!userExists) {
+      return res.status(401).json({ message: "Invalid Credentials" });
+    }
+
+    const isMatch = await bcrypt.compare(password, userExists.password);
+    if (!isMatch) {
+      return res.status(401).json({ message: "Invalid Credentials" });
+    }
+
+    const token = jwt.sign({ userId: userExists._id.toString() }, process.env.JWT_SECRET as string)
+
+    return res.status(200).json({ message: "Signed in", token });
+  } catch (err) {
+    return res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+
+app.post("/api/signup", async (req, res) => {
+  const result = z.object(
+    {
+      username: z.string().min(3).max(10),
+      password: z.string().min(3).max(20)
+    }
+  ).safeParse(req.body);
+
+  if (!result.success) {
+    return res.status(403).json({
+      message: "Invalid Inputs"
+    })
+  }
+
+  const username = result.data.username;
+  const password = result.data.password;
+
+  const exsistUser = await User.findOne({ username })
+
+  if (exsistUser) {
+    return res.status(403).json({ message: "User is already threre bro" })
+  }
+
+  const hashedPassword = await bcrypt.hash(password, 10);
+
+  await User.create({
+    username,
+    password: hashedPassword
+  })
+
+  return res.status(200).json({ message: "User signed up successfully" });
+})
+
+app.post("/api/content", userMiddleware, async (req, res) => {
+  const result = z.object(
+    {
+      title: z.string().min(3).max(20),
+      link: z.string().url(),
+      type: z.enum(["image", "video", "article", "audio"]),
+      tags: z.array(z.string().min(3).max(20)).optional(),
+    }
+  ).safeParse(req.body);
+
+  if (!result.success) {
+    res.status(403).json({ message: "Invalid Inputs" })
+    return;
+  }
+
+ const userId = (req as any).userId;
+
+  await ContentModel.create({
+    title: result.data.title,
+    link: result.data.link,
+    type: result.data.type,
+    tags: result.data.tags ?? [],
+    userId,
+  });
+
+  res.status(201).json({ message: "Content Added Successfully" })
+})
+
+app.get("/api/content", userMiddleware, async (req, res) => {
+  const userId = (req as any).userId;
+  const content = await ContentModel.find({ userId })
+
+  if (!content) {
+    return res.status(403).json({ message: "Wrong credentials" })
+  }
+
+  res.status(200).json({ content })
+})
+
+app.delete("/api/content", userMiddleware, (req, res) => {
+})
+
+app.post("/api/brain/share", (req, res) => {
+
+})
+
+app.get("/api/brain/:shareLink", (req, res) => {
+
+})
