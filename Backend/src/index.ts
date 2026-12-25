@@ -3,9 +3,10 @@ import z from 'zod'
 import jwt from 'jsonwebtoken'
 import bcrypt from "bcrypt";
 import mongoose from 'mongoose';
-import { ContentModel, User } from './db.js';
+import { ContentModel, Link, User } from './db.js';
 import { connectDB } from './db.js';
 import { userMiddleware } from './middleware.js';
+import { randomBytes } from "node:crypto";
 const app = express();
 app.use(express.json())
 
@@ -126,19 +127,83 @@ app.get("/api/content", userMiddleware, async (req, res) => {
   const content = await ContentModel.find({ userId })
 
   if (!content) {
-    return res.status(403).json({ message: "Wrong credentials" })
+    return res.status(403).json({ message: "No content found" })
   }
 
   res.status(200).json({ content })
 })
 
-app.delete("/api/content", userMiddleware, (req, res) => {
+app.delete("/api/content", userMiddleware, async (req, res) => {
+
+  const userId = (req as any).userId; // usermiddleware 
+  const content = await ContentModel.findOne({ userId })
+
+  if(!content) {
+     return res.status(403).json({ message: "No content found" })
+  }
+
+  await ContentModel.deleteMany(userId);
+
+  
+return res.status(200).json({ message: "content deleted" })
+
 })
 
-app.post("/api/brain/share", (req, res) => {
 
-})
+app.post("/api/brain/share", userMiddleware, async (req, res) => {
+  try {
+    const userId = (req as any).userId;
 
-app.get("/api/brain/:shareLink", (req, res) => {
+    let link = await Link.findOne({ userId });
 
-})
+    if (!link) {
+      const hash = randomBytes(24).toString("hex");
+
+      link = await Link.create({
+        hash,
+        userId,
+      });
+    }
+
+    return res.status(200).json({
+      shareLink: link.hash,
+    });
+  } catch (err) {
+    console.error("Failed to create share link:", err);
+
+    return res.status(500).json({
+      message: "Internal server error",
+    });
+  }
+});
+
+
+app.get("/api/brain/:shareLink", async (req, res) => {
+  try {
+    const shareLink = req.params.shareLink;
+
+    const link = await Link.findOne({
+      hash: shareLink,
+    });
+
+    if (!link) {
+      return res.status(404).json({
+        message: "Share link not found",
+      });
+    }
+
+    const content = await ContentModel.find({
+      userId: link.userId,
+    });
+
+    return res.status(200).json({
+      content,
+    });
+  } catch (err) {
+    console.error("Failed to retrieve shared content:", err);
+
+    return res.status(500).json({
+      message: "Internal server error",
+    });
+  }
+});
