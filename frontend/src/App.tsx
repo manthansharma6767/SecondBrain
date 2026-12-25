@@ -9,8 +9,10 @@ function App() {
 
   return (
     <div>
-      <Button variant="primary" size="md" text="Add content" onClick={() => { }} startIcon={<PlusIcon />} />
-      <Button variant="secondary" size="md" text="share brain" onClick={() => { }} startIcon={<ShareIcon />} />
+      <div className="flex gap-4 justify-end">
+        <Button variant="primary" size="md" text="Add content" onClick={() => { }} startIcon={<PlusIcon />} />
+        <Button variant="secondary" size="md" text="share brain" onClick={() => { }} startIcon={<ShareIcon />} />
+      </div>
       <div className="flex gap-4">
         <Card title="first tweet" link="https://x.com/SinghCod3r/status/2136493385213182250" type="X" />
         <Card title="first video" link="https://www.youtube.com/watch?v=wcudhZorXmo" type="youtube" />
