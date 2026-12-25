@@ -196,8 +196,11 @@ app.get("/api/brain/:shareLink", async (req, res) => {
       userId: link.userId,
     });
 
+    const user = await User.findById(link.userId);
+
     return res.status(200).json({
       content,
+      username : user?.username,
     });
   } catch (err) {
     console.error("Failed to retrieve shared content:", err);

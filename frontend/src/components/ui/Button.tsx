@@ -3,13 +3,16 @@ export interface ButtonProps {
     size : "sm" | "md" | "lg";
     text : string;
     startIcon? : any; // optional means not needed compulsary
-    endIcon? : any;
     onClick : () => void;
+}
+
+const styleVariant = {
+    primary : ""
 }
 
 export const Button = (props : ButtonProps)=> {
     return <button>
-        Add content
+        props.text
     </button>
 }
 
