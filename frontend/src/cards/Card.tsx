@@ -13,6 +13,9 @@ export function Card(props: cardProps) {
     const youtubeVideoId = props.type === "youtube"
         ? props.link.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&]+)/)?.[1]
         : null
+    const tweetId = props.type === "X"
+        ? props.link.match(/status\/(\d+)/)?.[1]
+        : null
 
     return <div className="p-4 bg-white rounded-lg shadow-md border-slate-100 max-w-70">
         <div className="flex items-center justify-between">
@@ -54,10 +57,12 @@ export function Card(props: cardProps) {
                 </span>
             </a>}
             {
-                props.type === "X" &&
-                <blockquote className="twitter-tweet">
-                    <a href={props.link.replace("x.com", "twitter.com")}></a>
-                </blockquote>
+                props.type === "X" && tweetId &&
+                <iframe
+                    src={`https://platform.twitter.com/embed/Tweet.html?id=${tweetId}`}
+                    title={`Tweet ${tweetId}`}
+                    className="w-full h-90 rounded-md border-0"
+                />
             }
         </div>
     </div>
