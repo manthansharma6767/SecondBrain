@@ -10,13 +10,24 @@ import { PlusIcon } from "../icons/PlusIcon"
 
 const gridClassName = "mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3"
 
+interface SharedBrainLoadState {
+    shareLink: string | undefined
+    status: "loading" | "success" | "error"
+    content: ContentItem[]
+    username: string
+    error: string
+}
+
 export function SharedBrain() {
     const { shareLink } = useParams()
     const navigate = useNavigate()
-    const [content, setContent] = useState<ContentItem[]>([])
-    const [username, setUsername] = useState("")
-    const [loadError, setLoadError] = useState(shareLink ? "" : "Share link is missing.")
-    const [loading, setLoading] = useState(Boolean(shareLink))
+    const [result, setResult] = useState<SharedBrainLoadState>(() => ({
+        shareLink,
+        status: shareLink ? "loading" : "error",
+        content: [],
+        username: "",
+        error: shareLink ? "" : "Share link is missing.",
+    }))
     const [loggedIn, setLoggedIn] = useState(() => Boolean(localStorage.getItem("token")))
     const [importing, setImporting] = useState(false)
     const [importError, setImportError] = useState("")
@@ -28,33 +39,47 @@ export function SharedBrain() {
         }
 
         let cancelled = false
-        setLoading(true)
-        setLoadError("")
 
         getSharedBrain(shareLink)
             .then((data) => {
                 if (cancelled) {
                     return
                 }
-                setContent(data.content)
-                setUsername(data.username ?? "")
+                setResult({
+                    shareLink,
+                    status: "success",
+                    content: data.content,
+                    username: data.username ?? "",
+                    error: "",
+                })
             })
             .catch((reason: unknown) => {
                 if (cancelled) {
                     return
                 }
-                setLoadError(reason instanceof Error ? reason.message : "Unable to load shared brain")
-            })
-            .finally(() => {
-                if (!cancelled) {
-                    setLoading(false)
-                }
+                setResult({
+                    shareLink,
+                    status: "error",
+                    content: [],
+                    username: "",
+                    error: reason instanceof Error ? reason.message : "Unable to load shared brain",
+                })
             })
 
         return () => {
             cancelled = true
         }
     }, [shareLink])
+
+    const isStale = result.shareLink !== shareLink
+    const loading = Boolean(shareLink) && (isStale || result.status === "loading")
+    const loadError = !shareLink
+        ? "Share link is missing."
+        : !isStale && result.status === "error"
+            ? result.error
+            : ""
+    const content = loading || loadError ? [] : result.content
+    const username = isStale ? "" : result.username
 
     const handleImport = async () => {
         if (!shareLink) {

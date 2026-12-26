@@ -84,7 +84,7 @@ export function DashBoard() {
             if (isUnauthorized(reason)) {
                 localStorage.removeItem("token")
                 navigate("/signin", { replace: true })
-                throw new Error("Your session expired. Please sign in again.")
+                throw new Error("Your session expired. Please sign in again.", { cause: reason })
             }
             throw reason
         }

@@ -9,3 +9,6 @@ dist/
 
 # Logs
 *.log
+
+# TypeScript incremental build cache
+*.tsbuildinfo

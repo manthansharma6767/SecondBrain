@@ -31,6 +31,14 @@ const selectClassName = "w-full rounded-lg border border-slate-300 bg-white px-3
 const labelClassName = "mb-1.5 block text-sm font-medium text-slate-700"
 
 export function CreateContentModal({ open, onClose, onSubmit }: CreateContentModalProps) {
+    if (!open) {
+        return null
+    }
+
+    return <CreateContentDialog onClose={onClose} onSubmit={onSubmit} />
+}
+
+function CreateContentDialog({ onClose, onSubmit }: Omit<CreateContentModalProps, "open">) {
     const [title, setTitle] = useState("")
     const [link, setLink] = useState("")
     const [type, setType] = useState<ContentType>("article")
@@ -41,25 +49,6 @@ export function CreateContentModal({ open, onClose, onSubmit }: CreateContentMod
     const [submitting, setSubmitting] = useState(false)
 
     useEffect(() => {
-        if (!open) {
-            return
-        }
-
-        setTitle("")
-        setLink("")
-        setType("article")
-        setTypeTouched(false)
-        setDescription("")
-        setTagsInput("")
-        setError("")
-        setSubmitting(false)
-    }, [open])
-
-    useEffect(() => {
-        if (!open) {
-            return
-        }
-
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.key === "Escape") {
                 onClose()
@@ -68,11 +57,7 @@ export function CreateContentModal({ open, onClose, onSubmit }: CreateContentMod
 
         window.addEventListener("keydown", handleKeyDown)
         return () => window.removeEventListener("keydown", handleKeyDown)
-    }, [open, onClose])
-
-    if (!open) {
-        return null
-    }
+    }, [onClose])
 
     const handleLinkChange = (value: string) => {
         setLink(value)
