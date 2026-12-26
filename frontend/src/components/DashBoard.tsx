@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
     addContent,
+    ApiError,
     deleteContent,
     deleteContentById,
     getContent,
@@ -24,6 +25,10 @@ import { Button } from "./ui/Button";
 import { CreateContentModal, type CreateContentInput } from "./ui/CreateContentModal";
 import { ShareBrainModal } from "./ui/ShareBrainModal";
 import { SideBar } from "./ui/sideBar";
+
+function isUnauthorized(reason: unknown): boolean {
+    return reason instanceof ApiError && reason.status === 401
+}
 
 export function DashBoard() {
     const navigate = useNavigate()
@@ -50,6 +55,11 @@ export function DashBoard() {
         getContent(token)
             .then(setContent)
             .catch((reason: unknown) => {
+                if (isUnauthorized(reason)) {
+                    localStorage.removeItem("token")
+                    navigate("/signin", { replace: true })
+                    return
+                }
                 setError(reason instanceof Error ? reason.message : "Unable to load content")
             })
             .finally(() => setLoading(false))
@@ -66,9 +76,18 @@ export function DashBoard() {
             return
         }
 
-        const created = await addContent(token, input)
-        setContent((previous) => [created, ...previous])
-        setError("")
+        try {
+            const created = await addContent(token, input)
+            setContent((previous) => [created, ...previous])
+            setError("")
+        } catch (reason) {
+            if (isUnauthorized(reason)) {
+                localStorage.removeItem("token")
+                navigate("/signin", { replace: true })
+                throw new Error("Your session expired. Please sign in again.")
+            }
+            throw reason
+        }
     }
 
     const handleDeleteItem = async (id: string) => {
@@ -84,6 +103,11 @@ export function DashBoard() {
             await deleteContentById(token, id)
             setContent((previous) => previous.filter((item) => item._id !== id))
         } catch (reason) {
+            if (isUnauthorized(reason)) {
+                localStorage.removeItem("token")
+                navigate("/signin", { replace: true })
+                return
+            }
             setError(reason instanceof Error ? reason.message : "Unable to delete content")
         } finally {
             setDeletingId(null)
@@ -108,6 +132,11 @@ export function DashBoard() {
             setActiveTag(null)
             setError("")
         } catch (reason) {
+            if (isUnauthorized(reason)) {
+                localStorage.removeItem("token")
+                navigate("/signin", { replace: true })
+                return
+            }
             setError(reason instanceof Error ? reason.message : "Unable to delete content")
         } finally {
             setDeleting(false)
@@ -121,8 +150,17 @@ export function DashBoard() {
             return
         }
 
-        const shareLink = await shareBrain(token)
-        setShareUrl(`${window.location.origin}/brain/${shareLink}`)
+        try {
+            const shareLink = await shareBrain(token)
+            setShareUrl(`${window.location.origin}/brain/${shareLink}`)
+        } catch (reason) {
+            if (isUnauthorized(reason)) {
+                localStorage.removeItem("token")
+                navigate("/signin", { replace: true })
+                return
+            }
+            throw reason
+        }
     }
 
     const handleSignOut = () => {

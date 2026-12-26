@@ -1,25 +1,52 @@
-import { Button } from "../components/ui/Button";
-import { Input } from "../components/ui/Input";
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { signIn } from "../api";
+import { useEffect, useState, type FormEvent } from "react"
+import { Link, useLocation, useNavigate } from "react-router-dom"
+import { signIn } from "../api"
+import { Button } from "../components/ui/Button"
+import { Input } from "../components/ui/Input"
+import { AuthLayout } from "./AuthLayout"
+
+interface SignInLocationState {
+    notice?: string
+}
+
+const labelClassName = "mb-1.5 block text-sm font-medium text-slate-700"
 
 export function SignIn() {
     const navigate = useNavigate()
+    const location = useLocation()
+    const notice = (location.state as SignInLocationState | null)?.notice
+
     const [username, setUsername] = useState("")
     const [password, setPassword] = useState("")
     const [error, setError] = useState("")
     const [loading, setLoading] = useState(false)
 
-    const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    useEffect(() => {
+        if (localStorage.getItem("token")) {
+            navigate("/", { replace: true })
+        }
+    }, [navigate])
+
+    const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault()
-        setLoading(true)
         setError("")
 
+        const trimmedUsername = username.trim()
+        if (trimmedUsername.length < 3 || trimmedUsername.length > 10) {
+            setError("Username must be between 3 and 10 characters.")
+            return
+        }
+        if (password.length < 3 || password.length > 20) {
+            setError("Password must be between 3 and 20 characters.")
+            return
+        }
+
+        setLoading(true)
+
         try {
-            const token = await signIn(username, password)
+            const token = await signIn(trimmedUsername, password)
             localStorage.setItem("token", token)
-            navigate("/")
+            navigate("/", { replace: true })
         } catch (reason) {
             setError(reason instanceof Error ? reason.message : "Unable to sign in")
         } finally {
@@ -28,32 +55,64 @@ export function SignIn() {
     }
 
     return (
-        <div className="h-screen w-screen bg-gray-600 flex justify-center items-center">
-            <form onSubmit={handleSubmit} className="bg-gray-700 rounded border min-w-38 p-10">
-                <div className="space-y-4">
+        <AuthLayout title="Welcome back" subtitle="Sign in to open your Second Brain.">
+            {notice && !error && (
+                <p role="status" className="mb-5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+                    {notice}
+                </p>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+                <div>
+                    <label htmlFor="signin-username" className={labelClassName}>Username</label>
                     <Input
-                        placeholder="Username"
+                        id="signin-username"
+                        placeholder="yourname"
                         ariaLabel="Username"
                         value={username}
                         onChange={(event) => setUsername(event.target.value)}
                         required
                         autoComplete="username"
+                        maxLength={10}
+                        autoFocus
                     />
+                </div>
+
+                <div>
+                    <label htmlFor="signin-password" className={labelClassName}>Password</label>
                     <Input
-                        placeholder="Password"
-                        ariaLabel="Password"
+                        id="signin-password"
                         type="password"
+                        placeholder="Enter your password"
+                        ariaLabel="Password"
                         value={password}
                         onChange={(event) => setPassword(event.target.value)}
                         required
                         autoComplete="current-password"
+                        maxLength={20}
                     />
+                    <p className="mt-1 text-xs text-slate-400">
+                        Username is 3–10 characters, password is 3–20 characters.
+                    </p>
                 </div>
-                {error && <p className="mt-4 text-sm text-red-300">{error}</p>}
-                <div className="flex justify-center p-9 rounded-b-3xl">
-                    <Button variant="primary" text="SignIn" size="lg" type="submit" loading={loading} />
+
+                {error && (
+                    <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+                        {error}
+                    </p>
+                )}
+
+                <div className="pt-1">
+                    <Button variant="primary" size="lg" text="Sign In" type="submit" loading={loading} fullWidth />
                 </div>
             </form>
-        </div>
+
+            <p className="mt-6 text-center text-sm text-slate-500">
+                Don&apos;t have an account?{" "}
+                <Link to="/signup" className="font-medium text-indigo-600 hover:text-indigo-700 hover:underline">
+                    Sign up
+                </Link>
+            </p>
+        </AuthLayout>
     )
 }
