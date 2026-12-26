@@ -8,7 +8,10 @@ export interface ContentItem {
     title: string
     link: string
     type: ContentType
+    description?: string
     tags?: string[]
+    createdAt?: string
+    updatedAt?: string
 }
 
 interface ApiErrorResponse {
@@ -42,6 +45,14 @@ export async function signIn(username: string, password: string): Promise<string
     })
 
     return data.token
+}
+
+export async function getMe(token: string): Promise<string> {
+    const data = await request<{ username: string }>("/api/me", {
+        headers: { token },
+    })
+
+    return data.username
 }
 
 export async function getContent(token: string): Promise<ContentItem[]> {
