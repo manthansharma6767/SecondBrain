@@ -13,18 +13,26 @@ interface ShareBrainModalProps {
 }
 
 export function ShareBrainModal({ open, onClose, itemCount, shareUrl, onShare }: ShareBrainModalProps) {
+    if (!open) {
+        return null
+    }
+
+    return (
+        <ShareBrainDialog
+            onClose={onClose}
+            itemCount={itemCount}
+            shareUrl={shareUrl}
+            onShare={onShare}
+        />
+    )
+}
+
+function ShareBrainDialog({ onClose, itemCount, shareUrl, onShare }: Omit<ShareBrainModalProps, "open">) {
     const [sharing, setSharing] = useState(false)
     const [error, setError] = useState("")
     const [copied, setCopied] = useState(false)
 
     useEffect(() => {
-        if (!open) {
-            return
-        }
-
-        setError("")
-        setCopied(false)
-
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.key === "Escape") {
                 onClose()
@@ -33,11 +41,7 @@ export function ShareBrainModal({ open, onClose, itemCount, shareUrl, onShare }:
 
         window.addEventListener("keydown", handleKeyDown)
         return () => window.removeEventListener("keydown", handleKeyDown)
-    }, [open, onClose])
-
-    if (!open) {
-        return null
-    }
+    }, [onClose])
 
     const handleShare = async () => {
         setSharing(true)
