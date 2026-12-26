@@ -10,6 +10,20 @@ import { randomBytes } from "node:crypto";
 const app = express();
 app.use(express.json())
 
+app.use((req, res, next) => {
+  const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
+  res.header("Access-Control-Allow-Origin", frontendUrl);
+  res.header("Access-Control-Allow-Headers", "Content-Type, token");
+  res.header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
+
+  if (req.method === "OPTIONS") {
+    res.sendStatus(204);
+    return;
+  }
+
+  next();
+});
+
 
 async function startServer() {
   await connectDB();
@@ -136,16 +150,12 @@ app.get("/api/content", userMiddleware, async (req, res) => {
 app.delete("/api/content", userMiddleware, async (req, res) => {
 
   const userId = (req as any).userId; // usermiddleware 
-  const content = await ContentModel.findOne({ userId })
-
-  if(!content) {
-     return res.status(403).json({ message: "No content found" })
-  }
-
-  await ContentModel.deleteMany(userId);
+  const deleted = await ContentModel.deleteMany({ userId });
 
   
-return res.status(200).json({ message: "content deleted" })
+  return res.status(200).json({
+    message: deleted.deletedCount > 0 ? "content deleted" : "No content found",
+  })
 
 })
 

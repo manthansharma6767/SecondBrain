@@ -1,19 +1,15 @@
-import type { ChangeEventHandler } from "react"
+import type { InputHTMLAttributes } from "react"
 
-interface InputProps {
-    onChange?: ChangeEventHandler<HTMLInputElement>
-    placeholder: string
+interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "aria-label" | "className"> {
     ariaLabel?: string
 }
 
-export function Input({ onChange, placeholder, ariaLabel }: InputProps) {
+export function Input({ ariaLabel, ...props }: InputProps) {
     return (
         <input
             aria-label={ariaLabel}
-            placeholder={placeholder}
-            type="text"
-            className="w-full rounded-md border border-slate-300 px-4 py-2 text-white outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-200"
-            onChange={onChange}
+            {...props}
+            className="w-full rounded-md border border-slate-300 px-4 py-2 text-slate-900 outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-200"
         />
     )
 }

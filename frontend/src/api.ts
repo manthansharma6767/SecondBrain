@@ -1,0 +1,92 @@
+const API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "")
+    ?? "http://localhost:3000"
+
+export type ContentType = "image" | "video" | "article" | "audio"
+
+export interface ContentItem {
+    _id: string
+    title: string
+    link: string
+    type: ContentType
+    tags?: string[]
+}
+
+interface ApiErrorResponse {
+    message?: string
+}
+
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+    const response = await fetch(`${API_URL}${path}`, options)
+    const data = await response.json() as T & ApiErrorResponse
+
+    if (!response.ok) {
+        throw new Error(data.message ?? "Request failed")
+    }
+
+    return data
+}
+
+export async function signUp(username: string, password: string): Promise<void> {
+    await request<{ message: string }>("/api/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+    })
+}
+
+export async function signIn(username: string, password: string): Promise<string> {
+    const data = await request<{ token: string }>("/api/signin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+    })
+
+    return data.token
+}
+
+export async function getContent(token: string): Promise<ContentItem[]> {
+    const data = await request<{ content: ContentItem[] }>("/api/content", {
+        headers: { token },
+    })
+
+    return data.content
+}
+
+export async function addContent(
+    token: string,
+    content: { title: string; link: string; type: ContentType },
+): Promise<void> {
+    await request<{ message: string }>("/api/content", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            token,
+        },
+        body: JSON.stringify(content),
+    })
+}
+
+export async function deleteContent(token: string): Promise<void> {
+    await request<{ message: string }>("/api/content", {
+        method: "DELETE",
+        headers: { token },
+    })
+}
+
+export async function shareBrain(token: string): Promise<string> {
+    const data = await request<{ shareLink: string }>("/api/brain/share", {
+        method: "POST",
+        headers: { token },
+    })
+
+    return data.shareLink
+}
+
+export async function getSharedBrain(shareLink: string): Promise<{
+    content: ContentItem[]
+    username?: string
+}> {
+    return request<{ content: ContentItem[]; username?: string }>(
+        `/api/brain/${encodeURIComponent(shareLink)}`,
+    )
+}
