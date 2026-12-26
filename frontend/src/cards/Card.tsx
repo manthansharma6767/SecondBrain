@@ -1,19 +1,23 @@
 // import { Share } from "node:stream/iter";
 import { ShareIcon } from "../icons/ShareIcon";
+import type { ContentType } from "../api";
 
 interface cardProps {
     title: string,
     link: string,
-    type: "X" | "youtube"
+    type: ContentType | "X" | "youtube"
 }
 
 
 
 export function Card(props: cardProps) {
-    const youtubeVideoId = props.type === "youtube"
+    const isXLink = /(?:x\.com|twitter\.com)\/[^/]+\/status\/\d+/.test(props.link)
+    const isYouTubeLink = /(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&]+)/.test(props.link)
+    const cardType = isXLink ? "X" : isYouTubeLink ? "youtube" : props.type
+    const youtubeVideoId = cardType === "youtube"
         ? props.link.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&]+)/)?.[1]
         : null
-    const tweetId = props.type === "X"
+    const tweetId = cardType === "X"
         ? props.link.match(/status\/(\d+)/)?.[1]
         : null
 
@@ -38,7 +42,7 @@ export function Card(props: cardProps) {
         </div>
 
         <div className="pt-4">
-            {props.type === "youtube" && youtubeVideoId && <a
+            {cardType === "youtube" && youtubeVideoId && <a
                 href={props.link}
                 target="_blank"
                 rel="noreferrer"
@@ -57,12 +61,26 @@ export function Card(props: cardProps) {
                 </span>
             </a>}
             {
-                props.type === "X" && tweetId &&
+                cardType === "X" && tweetId &&
                 <iframe
                     src={`https://platform.twitter.com/embed/Tweet.html?id=${tweetId}`}
                     title={`Tweet ${tweetId}`}
                     className="w-full h-90 rounded-md border-0"
                 />
+            }
+            {cardType === "image" &&
+                <img src={props.link} alt={props.title} className="w-full rounded-md" />
+            }
+            {cardType === "audio" &&
+                <audio controls src={props.link} className="w-full" />
+            }
+            {cardType === "video" && !youtubeVideoId &&
+                <video controls src={props.link} className="w-full rounded-md" />
+            }
+            {cardType === "article" && !isXLink &&
+                <a href={props.link} target="_blank" rel="noreferrer" className="text-purple-700 underline">
+                    Open link
+                </a>
             }
         </div>
     </div>

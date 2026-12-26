@@ -1,15 +1,29 @@
 import { CrossIcon } from "../../icons/CrossIcon"
+import { useState } from "react"
 import { Button } from "./Button"
 import { Input } from "./Input"
 
 interface CreateContentModalProps {
     open: boolean
     onClose: () => void
+    onSubmit: (title: string, link: string) => Promise<void>
 }
 
-export function CreateContentModal({ open, onClose }: CreateContentModalProps) {
+export function CreateContentModal({ open, onClose, onSubmit }: CreateContentModalProps) {
+    const [title, setTitle] = useState("")
+    const [link, setLink] = useState("")
+    const [error, setError] = useState("")
+    const [submitting, setSubmitting] = useState(false)
+
     if (!open) {
         return null
+    }
+
+    const close = () => {
+        setTitle("")
+        setLink("")
+        setError("")
+        onClose()
     }
 
     return (
@@ -18,7 +32,7 @@ export function CreateContentModal({ open, onClose }: CreateContentModalProps) {
             role="presentation"
             onMouseDown={(event) => {
                 if (event.target === event.currentTarget) {
-                    onClose()
+                    close()
                 }
             }}
         >
@@ -35,7 +49,7 @@ export function CreateContentModal({ open, onClose }: CreateContentModalProps) {
                     <button
                         type="button"
                         aria-label="Close"
-                        onClick={onClose}
+                        onClick={close}
                         className="rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
                     >
                         <CrossIcon />
@@ -45,15 +59,36 @@ export function CreateContentModal({ open, onClose }: CreateContentModalProps) {
                     className="mt-6"
                     onSubmit={(event) => {
                         event.preventDefault()
-                        onClose()
+                        setSubmitting(true)
+                        setError("")
+                        onSubmit(title, link)
+                            .then(close)
+                            .catch((reason: unknown) => {
+                                setError(reason instanceof Error ? reason.message : "Unable to add content")
+                            })
+                            .finally(() => setSubmitting(false))
                     }}
                 >
                     <div className="space-y-4">
-                        <Input placeholder="Title" ariaLabel="Title" />
-                        <Input placeholder="Link" ariaLabel="Link" />
+                        <Input
+                            placeholder="Title"
+                            ariaLabel="Title"
+                            value={title}
+                            onChange={(event) => setTitle(event.target.value)}
+                            required
+                        />
+                        <Input
+                            placeholder="Link"
+                            ariaLabel="Link"
+                            type="url"
+                            value={link}
+                            onChange={(event) => setLink(event.target.value)}
+                            required
+                        />
                     </div>
+                    {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
                     <div className="mt-6 flex justify-center">
-                        <Button variant="primary" size="md" text="Submit" type="submit" />
+                        <Button variant="primary" size="md" text="Submit" type="submit" loading={submitting} />
                     </div>
                 </form>
             </div>
