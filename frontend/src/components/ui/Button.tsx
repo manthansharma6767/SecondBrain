@@ -9,6 +9,7 @@ export interface ButtonProps {
     type?: "button" | "submit";
     loading?: boolean;
     disabled?: boolean;
+    fullWidth?: boolean;
     ariaLabel?: string;
 }
 
@@ -34,6 +35,7 @@ export const Button = ({
     type = "button",
     loading = false,
     disabled = false,
+    fullWidth = false,
     ariaLabel,
 }: ButtonProps) => {
     const isDisabled = disabled || loading
@@ -44,7 +46,7 @@ export const Button = ({
         disabled={isDisabled}
         aria-label={ariaLabel}
         aria-busy={loading}
-        className={`inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${styleVariant[variant]} ${styleSize[size]}`}
+        className={`inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${fullWidth ? "w-full" : ""} ${styleVariant[variant]} ${styleSize[size]}`}
     >
         {loading ? (
             <span

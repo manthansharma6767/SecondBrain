@@ -18,12 +18,29 @@ interface ApiErrorResponse {
     message?: string
 }
 
+export class ApiError extends Error {
+    status: number
+
+    constructor(message: string, status: number) {
+        super(message)
+        this.name = "ApiError"
+        this.status = status
+    }
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-    const response = await fetch(`${API_URL}${path}`, options)
-    const data = await response.json() as T & ApiErrorResponse
+    let response: Response
+
+    try {
+        response = await fetch(`${API_URL}${path}`, options)
+    } catch {
+        throw new ApiError("Unable to reach the server. Please try again.", 0)
+    }
+
+    const data = await response.json().catch(() => ({})) as T & ApiErrorResponse
 
     if (!response.ok) {
-        throw new Error(data.message ?? "Request failed")
+        throw new ApiError(data.message ?? "Request failed", response.status)
     }
 
     return data
