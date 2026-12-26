@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
     addContent,
@@ -13,11 +13,13 @@ import { PlusIcon } from "../icons/PlusIcon";
 import { ShareIcon } from "../icons/ShareIcon";
 import { Button } from "./ui/Button";
 import { CreateContentModal } from "./ui/CreateContentModal";
+import { ShareBrainModal } from "./ui/ShareBrainModal";
 import { SideBar } from "./ui/sideBar";
 
 export function DashBoard() {
     const navigate = useNavigate()
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
+    const [isShareModalOpen, setIsShareModalOpen] = useState(false)
     const [content, setContent] = useState<ContentItem[]>([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState("")
@@ -76,14 +78,11 @@ export function DashBoard() {
             return
         }
 
-        try {
-            const shareLink = await shareBrain(token)
-            setShareUrl(`${window.location.origin}/brain/${shareLink}`)
-            setError("")
-        } catch (reason) {
-            setError(reason instanceof Error ? reason.message : "Unable to share brain")
-        }
+        const shareLink = await shareBrain(token)
+        setShareUrl(`${window.location.origin}/brain/${shareLink}`)
     }
+
+    const closeShareModal = useCallback(() => setIsShareModalOpen(false), [])
 
     const handleSignOut = () => {
         localStorage.removeItem("token")
@@ -98,19 +97,19 @@ export function DashBoard() {
                 onClose={() => setIsCreateModalOpen(false)}
                 onSubmit={handleAddContent}
             />
+            <ShareBrainModal
+                open={isShareModalOpen}
+                onClose={closeShareModal}
+                itemCount={content.length}
+                shareUrl={shareUrl}
+                onShare={handleShare}
+            />
             <div className="flex gap-4 justify-end flex-wrap">
                 <Button variant="primary" size="md" text="Add content" onClick={() => setIsCreateModalOpen(true)} startIcon={<PlusIcon />} />
-                <Button variant="secondary" size="md" text="share brain" onClick={handleShare} startIcon={<ShareIcon />} />
+                <Button variant="secondary" size="md" text="share brain" onClick={() => setIsShareModalOpen(true)} startIcon={<ShareIcon />} />
                 <Button variant="secondary" size="md" text="Delete all" onClick={handleDeleteContent} />
                 <Button variant="secondary" size="md" text="Sign out" onClick={handleSignOut} />
             </div>
-            {shareUrl && (
-                <div className="mt-4 rounded-md bg-white p-3 text-sm">
-                    <a href={shareUrl} target="_blank" rel="noreferrer" className="text-purple-700 underline">
-                        {shareUrl}
-                    </a>
-                </div>
-            )}
             {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
             {loading && <p className="mt-4">Loading content...</p>}
             {!loading && content.length === 0 && <p className="mt-4">No content added yet.</p>}
