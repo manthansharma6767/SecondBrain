@@ -1,4 +1,4 @@
-import type { ContentItem } from "../api"
+import type { ContentItem, ContentType } from "../api"
 
 export type ContentFilter = "all" | "tweets" | "videos" | "documents" | "links" | "tags"
 export type ContentCategory = Exclude<ContentFilter, "all" | "tags">
@@ -6,6 +6,8 @@ export type ContentCategory = Exclude<ContentFilter, "all" | "tags">
 const TWEET_REGEX = /(?:x\.com|twitter\.com)\/[^/\s]+\/status\/\d+/i
 const YOUTUBE_REGEX = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/i
 const DOCUMENT_REGEX = /(?:docs\.google\.com|drive\.google\.com|notion\.so|notion\.site)/i
+const IMAGE_REGEX = /\.(?:png|jpe?g|gif|webp|svg|bmp|avif)(?:[?#].*)?$/i
+const AUDIO_REGEX = /\.(?:mp3|wav|ogg|m4a|aac|flac)(?:[?#].*)?$/i
 
 const FILTER_LABELS: Record<ContentFilter, string> = {
     all: "All Notes",
@@ -47,6 +49,32 @@ export function getContentCategory(item: Pick<ContentItem, "type" | "link">): Co
         return "documents"
     }
     return "links"
+}
+
+export function detectContentType(link: string): ContentType {
+    const trimmed = link.trim()
+
+    if (isYouTubeLink(trimmed)) {
+        return "video"
+    }
+    if (trimmed.startsWith("data:image/") || IMAGE_REGEX.test(trimmed)) {
+        return "image"
+    }
+    if (trimmed.startsWith("data:audio/") || AUDIO_REGEX.test(trimmed)) {
+        return "audio"
+    }
+    return "article"
+}
+
+export function parseTagsInput(value: string): string[] {
+    return [
+        ...new Set(
+            value
+                .split(",")
+                .map((tag) => tag.trim().replace(/^#+/, "").trim().toLowerCase())
+                .filter((tag) => tag.length > 0),
+        ),
+    ]
 }
 
 export function getFilterLabel(filter: ContentFilter): string {

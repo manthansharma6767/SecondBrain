@@ -3,11 +3,11 @@ import { useNavigate } from "react-router-dom";
 import {
     addContent,
     deleteContent,
+    deleteContentById,
     getContent,
     getMe,
     shareBrain,
     type ContentItem,
-    type ContentType,
 } from "../api";
 import { Card } from "../cards/Card";
 import { BrainIcon } from "../icons/BrainIcon";
@@ -21,7 +21,7 @@ import {
     type ContentFilter,
 } from "../lib/content";
 import { Button } from "./ui/Button";
-import { CreateContentModal } from "./ui/CreateContentModal";
+import { CreateContentModal, type CreateContentInput } from "./ui/CreateContentModal";
 import { ShareBrainModal } from "./ui/ShareBrainModal";
 import { SideBar } from "./ui/sideBar";
 
@@ -36,6 +36,7 @@ export function DashBoard() {
     const [activeTag, setActiveTag] = useState<string | null>(null)
     const [loading, setLoading] = useState(true)
     const [deleting, setDeleting] = useState(false)
+    const [deletingId, setDeletingId] = useState<string | null>(null)
     const [error, setError] = useState("")
     const [shareUrl, setShareUrl] = useState("")
 
@@ -58,19 +59,35 @@ export function DashBoard() {
             .catch(() => undefined)
     }, [navigate])
 
-    const handleAddContent = async (title: string, link: string) => {
+    const handleAddContent = async (input: CreateContentInput) => {
         const token = localStorage.getItem("token")
         if (!token) {
             navigate("/signin")
             return
         }
 
-        const type: ContentType = link.includes("youtube.com") || link.includes("youtu.be")
-            ? "video"
-            : "article"
+        const created = await addContent(token, input)
+        setContent((previous) => [created, ...previous])
+        setError("")
+    }
 
-        await addContent(token, { title, link, type })
-        setContent(await getContent(token))
+    const handleDeleteItem = async (id: string) => {
+        const token = localStorage.getItem("token")
+        if (!token) {
+            navigate("/signin")
+            return
+        }
+
+        setDeletingId(id)
+        setError("")
+        try {
+            await deleteContentById(token, id)
+            setContent((previous) => previous.filter((item) => item._id !== id))
+        } catch (reason) {
+            setError(reason instanceof Error ? reason.message : "Unable to delete content")
+        } finally {
+            setDeletingId(null)
+        }
     }
 
     const handleDeleteContent = async () => {
@@ -114,6 +131,7 @@ export function DashBoard() {
     }
 
     const closeShareModal = useCallback(() => setIsShareModalOpen(false), [])
+    const closeCreateModal = useCallback(() => setIsCreateModalOpen(false), [])
 
     const handleSelectFilter = (filter: ContentFilter) => {
         setActiveFilter(filter)
@@ -169,7 +187,7 @@ export function DashBoard() {
 
                 <CreateContentModal
                     open={isCreateModalOpen}
-                    onClose={() => setIsCreateModalOpen(false)}
+                    onClose={closeCreateModal}
                     onSubmit={handleAddContent}
                 />
                 <ShareBrainModal
@@ -235,7 +253,7 @@ export function DashBoard() {
                         ))}
                     </div>
                 ) : visibleContent.length === 0 ? (
-                    <div className="mt-8 flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
+                    <div className="mt-7 flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
                         <span className="flex size-12 items-center justify-center rounded-full bg-indigo-50 text-indigo-600">
                             <BrainIcon />
                         </span>
@@ -248,7 +266,12 @@ export function DashBoard() {
                 ) : (
                     <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3">
                         {visibleContent.map((item) => (
-                            <Card key={item._id} title={item.title} link={item.link} type={item.type} />
+                            <Card
+                                key={item._id}
+                                item={item}
+                                onDelete={handleDeleteItem}
+                                deleting={deletingId === item._id}
+                            />
                         ))}
                     </div>
                 )}

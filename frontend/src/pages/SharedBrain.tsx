@@ -36,7 +36,7 @@ export function SharedBrain() {
             {!loading && !error && content.length === 0 && <p className="mt-4">No content shared.</p>}
             <div className="mt-4 flex flex-wrap gap-4">
                 {content.map((item) => (
-                    <Card key={item._id} title={item.title} link={item.link} type={item.type} />
+                    <Card key={item._id} item={item} />
                 ))}
             </div>
         </main>
