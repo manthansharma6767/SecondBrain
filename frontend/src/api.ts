@@ -132,3 +132,16 @@ export async function getSharedBrain(shareLink: string): Promise<{
         `/api/brain/${encodeURIComponent(shareLink)}`,
     )
 }
+
+export async function importSharedBrain(
+    token: string,
+    shareLink: string,
+): Promise<{ message: string; importedCount: number }> {
+    return request<{ message: string; importedCount: number }>(
+        `/api/brain/${encodeURIComponent(shareLink)}/import`,
+        {
+            method: "POST",
+            headers: { token },
+        },
+    )
+}

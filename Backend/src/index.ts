@@ -267,6 +267,65 @@ app.get("/api/brain/:shareLink", async (req, res) => {
   }
 });
 
+app.post("/api/brain/:shareLink/import", userMiddleware, async (req, res) => {
+  try {
+    const userId = (req as any).userId;
+    const shareLink = req.params.shareLink;
+    if (!shareLink) {
+      return res.status(404).json({ message: "Share link not found" });
+    }
+
+    const link = await Link.findOne({ hash: shareLink });
+    if (!link) {
+      return res.status(404).json({ message: "Share link not found" });
+    }
+
+    if (link.userId.toString() === userId) {
+      return res.status(400).json({ message: "You cannot import your own shared brain" });
+    }
+
+    const ownerContent = await ContentModel.find({ userId: link.userId }).sort({ createdAt: -1 });
+    if (ownerContent.length === 0) {
+      return res.status(200).json({ message: "Nothing to import yet", importedCount: 0 });
+    }
+
+    const existingContent = await ContentModel.find({ userId }).select("link");
+    const existingLinks = new Set(existingContent.map((item) => item.link));
+
+    const newItems = ownerContent
+      .filter((item) => !existingLinks.has(item.link))
+      .map((item) => {
+        existingLinks.add(item.link);
+        return {
+          title: item.title,
+          link: item.link,
+          type: item.type,
+          description: item.description ?? "",
+          tags: item.tags ?? [],
+          userId,
+        };
+      });
+
+    if (newItems.length > 0) {
+      await ContentModel.insertMany(newItems);
+    }
+
+    const importedCount = newItems.length;
+    return res.status(200).json({
+      message: importedCount > 0
+        ? `Imported ${importedCount} ${importedCount === 1 ? "item" : "items"} into your Second Brain`
+        : "All shared items are already in your Second Brain",
+      importedCount,
+    });
+  } catch (err) {
+    console.error("Failed to import shared content:", err);
+
+    return res.status(500).json({
+      message: "Internal server error",
+    });
+  }
+});
+
 app.use((_req, res) => {
   return res.status(404).json({ message: "Route not found" });
 });
