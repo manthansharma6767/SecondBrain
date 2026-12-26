@@ -4,7 +4,6 @@ import dns from "node:dns"
 
 dns.setServers(["8.8.8.8", "1.1.1.1"]);
 
-                                                          
 export async function connectDB() {
   const dbUrl = process.env.DATABASE_URL;
 
@@ -41,16 +40,20 @@ const linkSchema = new mongoose.Schema({
 
 export const Link = mongoose.model("Link", linkSchema);
 
-const contentMongooseSchema = new mongoose.Schema({
-  title: { type: String, required: true, minlength: 3, maxlength: 20 },
-  link: { type: String, required: true },
-  type: {
-    type: String,
-    enum: ["image", "video", "article", "audio"],
-    required: true,
+const contentMongooseSchema = new mongoose.Schema(
+  {
+    title: { type: String, required: true, trim: true, minlength: 1, maxlength: 120 },
+    link: { type: String, required: true, trim: true },
+    type: {
+      type: String,
+      enum: ["image", "video", "article", "audio"],
+      required: true,
+    },
+    description: { type: String, trim: true, maxlength: 1000, default: "" },
+    tags: [{ type: String, trim: true, minlength: 2, maxlength: 30 }],
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
   },
-  tags: [{ type: String, minlength: 3, maxlength: 20 }],
-  userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
-});
+  { timestamps: true },
+);
 
 export const ContentModel = mongoose.model("Content", contentMongooseSchema);
