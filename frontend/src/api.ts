@@ -55,6 +55,14 @@ export async function getMe(token: string): Promise<string> {
     return data.username
 }
 
+export interface ContentInput {
+    title: string
+    link: string
+    type: ContentType
+    description?: string
+    tags?: string[]
+}
+
 export async function getContent(token: string): Promise<ContentItem[]> {
     const data = await request<{ content: ContentItem[] }>("/api/content", {
         headers: { token },
@@ -63,17 +71,23 @@ export async function getContent(token: string): Promise<ContentItem[]> {
     return data.content
 }
 
-export async function addContent(
-    token: string,
-    content: { title: string; link: string; type: ContentType },
-): Promise<void> {
-    await request<{ message: string }>("/api/content", {
+export async function addContent(token: string, content: ContentInput): Promise<ContentItem> {
+    const data = await request<{ message: string; content: ContentItem }>("/api/content", {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
             token,
         },
         body: JSON.stringify(content),
+    })
+
+    return data.content
+}
+
+export async function deleteContentById(token: string, id: string): Promise<void> {
+    await request<{ message: string }>(`/api/content/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        headers: { token },
     })
 }
 
