@@ -7,7 +7,7 @@ export function SignIn() {
             <Input placeholder="Username" />
             <Input placeholder="Password" />
             <div className="flex justify-center p-9 rounded-b-3xl">
-                <Button variant="primary" text="SignIn" size="lg" loading={true}/>
+                <Button variant="primary" text="SignIn" size="lg" />
             </div>
         </div>
     </div>
