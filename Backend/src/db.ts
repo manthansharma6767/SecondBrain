@@ -1,14 +1,21 @@
 import "dotenv/config";
 import mongoose from "mongoose";
-import dns from "node:dns"
+import dns from "node:dns";
 
-dns.setServers(["8.8.8.8", "1.1.1.1"]);
+const dnsServers = process.env.DNS_SERVERS
+  ?.split(",")
+  .map((server) => server.trim())
+  .filter(Boolean);
+
+if (dnsServers && dnsServers.length > 0) {
+  dns.setServers(dnsServers);
+}
 
 export async function connectDB() {
   const dbUrl = process.env.DATABASE_URL;
 
   if (!dbUrl) {
-    throw new Error("DATABASE_URL is missing in .env");
+    throw new Error("DATABASE_URL is required");
   }
 
   await mongoose.connect(dbUrl);

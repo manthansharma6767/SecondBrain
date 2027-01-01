@@ -6,7 +6,7 @@ The repository contains a React + TypeScript frontend and an Express + MongoDB b
 
 ## Features
 
-- **Accounts** — sign up and sign in with username + password; passwords are hashed with bcrypt and sessions use JWT.
+- **Accounts** — sign up and sign in with username + password; passwords are hashed with bcrypt and JWT sessions expire after 7 days.
 - **Dashboard** — responsive sidebar navigation with category views (Tweets, Videos, Documents, Links, Tags), a tag cloud with counts and click-to-filter, loading skeletons, empty states, and a mobile drawer.
 - **Content cards** — type-aware icons, title links, copy-link action, per-item delete, optional notes, tags, "Added on" date, YouTube thumbnails, X/Twitter embeds, image previews, and audio/video players.
 - **Add content** — modal form with title, link, auto-detected type (Note/Article/Link, Video, Image, Audio), optional notes, and optional comma-separated tags.
@@ -50,7 +50,7 @@ SecondBrain/
 
 ## Prerequisites
 
-- Node.js 20 or newer (Node.js 22 LTS recommended)
+- Node.js 22 LTS recommended (minimum 20.19; Vite 8 requires 20.19+ or 22.12+)
 - npm
 - A MongoDB database (local or MongoDB Atlas)
 
@@ -77,14 +77,17 @@ PORT=3000
 DATABASE_URL=mongodb://localhost:27017/second-brain
 JWT_SECRET=replace-with-a-long-random-secret
 FRONTEND_URL=http://localhost:5173
+# Optional: only needed when local DNS cannot resolve MongoDB Atlas SRV records
+# DNS_SERVERS=8.8.8.8,1.1.1.1
 ```
 
 | Variable | Required | Description |
 | --- | --- | --- |
 | `PORT` | No | HTTP port for the API. Defaults to `3000`. |
 | `DATABASE_URL` | Yes | MongoDB connection string. |
-| `JWT_SECRET` | Yes | Secret used to sign and verify authentication tokens. Use a long random value. |
-| `FRONTEND_URL` | No | Allowed CORS origin for the frontend. Defaults to `http://localhost:5173`. |
+| `JWT_SECRET` | Yes | Secret used to sign and verify authentication tokens. Use a long random value. Service startup fails if it is missing. |
+| `FRONTEND_URL` | No | Allowed CORS origin for the frontend, without a trailing slash. Defaults to `http://localhost:5173`. Required when `NODE_ENV=production`. |
+| `DNS_SERVERS` | No | Comma-separated DNS servers for MongoDB SRV lookups. Leave unset on cloud hosts; set `8.8.8.8,1.1.1.1` locally only if SRV resolution fails. |
 
 Run the API in watch-free development mode (build + start):
 
@@ -121,6 +124,30 @@ VITE_API_URL=http://localhost:3000
 
 `VITE_API_URL` defaults to `http://localhost:3000` when unset.
 
+## Deployment
+
+Deploy the backend to a Node host such as Render and the frontend to Vercel.
+
+### Backend (Render)
+
+- Root directory: `Backend`
+- Build command: `npm ci --include=dev && npm run build`
+- Start command: `npm start`
+- Health check path: `/health`
+- Node version: set `NODE_VERSION=22`
+- Environment variables: `DATABASE_URL`, `JWT_SECRET` (long random value), and `FRONTEND_URL` (exact frontend origin, no trailing slash)
+- In MongoDB Atlas, allow network connections from Render.
+- Do not set `DNS_SERVERS` on Render; it is only for local environments where SRV lookups fail.
+
+### Frontend (Vercel)
+
+- Root directory: `frontend`
+- Framework preset: Vite; build command `npm run build`; output directory `dist`
+- Environment variable: `VITE_API_URL` (public HTTPS backend URL without a trailing slash)
+- `frontend/vercel.json` rewrites client-side routes to `/index.html` so deep links such as `/signin` and `/brain/:shareLink` work on refresh.
+
+After the frontend is deployed, set the backend's `FRONTEND_URL` to the final Vercel production origin and redeploy the backend. Redeploy the frontend whenever `VITE_API_URL` changes because Vite inlines it at build time. Never commit `.env` files.
+
 ## Content Organization
 
 The backend stores a `type` of `image`, `video`, `article`, or `audio`. The frontend derives dashboard categories from the link and type:
@@ -155,6 +182,15 @@ token: <jwt>
 ```
 
 CORS allows the origin configured in `FRONTEND_URL`, the `Content-Type` and `token` headers, and the `GET`, `POST`, `DELETE`, and `OPTIONS` methods.
+
+### Health check
+
+```http
+GET /health
+```
+
+- `200` → `{ "status": "ok", "database": "connected" }`
+- `503` → `{ "status": "unavailable", "database": "disconnected" }`
 
 ### Authentication
 
@@ -332,9 +368,10 @@ Errors return a JSON body with a `message` field:
 ## Security Notes
 
 - Passwords are hashed with bcrypt before storage.
-- Authentication tokens are verified by middleware on protected routes.
+- Authentication tokens are verified by middleware on protected routes and expire after 7 days.
+- CORS allows only the origin configured in `FRONTEND_URL`.
 - Keep `JWT_SECRET`, `.env` files, and database credentials private; never commit them.
-- Before public deployment, add HTTPS, rate limiting, request-size limits, and a restrictive production CORS policy.
+- Vercel and Render provide HTTPS in production. For higher-traffic deployments, consider adding rate limiting on authentication endpoints.
 
 ## License
 
