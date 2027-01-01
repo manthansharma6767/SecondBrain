@@ -1,5 +1,7 @@
-const API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "")
-    ?? "http://localhost:3000"
+const configuredApiUrl = (import.meta.env.VITE_API_URL as string | undefined)
+    ?.trim()
+    .replace(/\/+$/, "")
+const API_URL = configuredApiUrl || "http://localhost:3000"
 
 export type ContentType = "image" | "video" | "article" | "audio"
 
